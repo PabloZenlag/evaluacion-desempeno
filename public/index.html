@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluación de Desempeño</title>
+<style>
+  :root { --azul: #1e3a5f; --gris: #f4f6f9; --borde: #cfd6e0; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: var(--gris); color: #111; }
+  header { background: var(--azul); color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  nav { display: flex; gap: 8px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+  nav button { padding: 8px 14px; border: 1px solid var(--azul); background: #fff; color: var(--azul); border-radius: 6px; cursor: pointer; }
+  nav button.activo { background: var(--azul); color: #fff; }
+  main { padding: 16px 20px; max-width: 1000px; margin: 0 auto; }
+  section { display: none; background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 16px; }
+  section.activa { display: block; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 3px; }
+  input, select, textarea { width: 100%; padding: 7px; border: 1px solid var(--borde); border-radius: 5px; font-size: 14px; }
+  textarea { min-height: 70px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { border: 1px solid var(--borde); padding: 6px; vertical-align: top; }
+  th { background: var(--azul); color: #fff; text-align: left; }
+  tr.pilar td { background: #dbe6f3; font-weight: bold; }
+  .c { text-align: center; }
+  .acciones { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btn { padding: 9px 16px; border: none; border-radius: 6px; cursor: pointer; background: var(--azul); color: #fff; font-size: 14px; }
+  .btn.sec { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
+  .btn.peligro { background: #a33; }
+  .aviso { margin-top: 10px; padding: 9px; border-radius: 6px; display: none; }
+  .aviso.ok { display: block; background: #e6f4ea; color: #1b5e20; }
+  .aviso.error { display: block; background: #fdecea; color: #8a1c1c; }
+  .firma { border: 1px dashed #999; border-radius: 6px; background: #fff; touch-action: none; width: 100%; height: 120px; }
+  .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+  .firma-cont small { display: block; color: #555; margin-top: 4px; }
+  .ref { font-size: 11px; color: #555; }
+  .estado { display: inline-block; padding: 1px 8px; border: 1px solid var(--azul); border-radius: 8px; color: var(--azul); font-weight: bold; font-size: 12px; }
+  .escala { font-size: 12px; margin-top: 8px; }
+  @media print {
+    header, nav, .no-imprimir { display: none !important; }
+    section { display: none !important; border: none; }
+    section.imprimir { display: block !important; }
+    body { background: #fff; }
+  }
+  @media (max-width: 640px) { .grid, .firmas { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>Evaluación de Desempeño</h1></header>
+<nav class="no-imprimir">
+  <button data-tab="formulario" class="activo">Formulario</button>
+  <button data-tab="registros">Registros</button>
+  <button data-tab="buscar">Buscar</button>
+</nav>
+<main>
+
+<section id="formulario" class="activa">
+  <div class="grid">
+    <div><label>Nombre del colaborador</label><input id="colaborador"></div>
+    <div><label>Cargo</label><input id="cargo"></div>
+    <div><label>Evaluador directo</label><input id="evaluador"></div>
+    <div><label>Fecha de evaluación</label><input id="fecha" type="date"></div>
+    <div><label>Periodo evaluado</label><input id="periodo" placeholder="Ej: 2026"></div>
+    <div><label>Motivo</label>
+      <select id="motivo"><option>Anual</option><option>Semestral</option><option>Período de prueba</option><option>Otro</option></select></div>
+    <div><label>Quién evalúa</label>
+      <select id="rol"><option value="AUTO">Autoevaluación (colaborador)</option><option value="JEFE">Supervisor</option></select></div>
+  </div>
+
+  <h3>Pilar I: Cumplimiento de objetivos (KPIs, 0% a 120%)</h3>
+  <div class="grid" id="kpis"></div>
+
+  <h3>Competencias (1 a 5)</h3>
+  <table id="criterios"><thead><tr><th>Criterio</th><th>Indicador</th><th class="c">Puntaje</th></tr></thead><tbody></tbody></table>
+  <div class="escala">
+    <b>1</b> No cumple · <b>2</b> Cumple mínimamente · <b>3</b> Cumple mayoritariamente · <b>4</b> Cumple totalmente · <b>5</b> Excede
+  </div>
+
+  <div style="margin-top:12px"><label>Comentarios / observaciones</label><textarea id="comentario"></textarea></div>
+
+  <h3>Firmas</h3>
+  <div class="firmas">
+    <div class="firma-cont"><label>Firma del evaluador directo</label><canvas class="firma" data-firma="firmaEvaluador"></canvas>
+      <div class="acciones no-imprimir"><button class="btn sec" data-limpiar="firmaEvaluador">Limpiar</button></div></div>
+    <div class="firma-cont"><label>Firma del colaborador</label><canvas class="firma" data-firma="firmaColaborador"></canvas>
+      <div class="acciones no-imprimir"><button class="btn sec" data-limpiar="firmaColaborador">Limpiar</button></div></div>
+  </div>
+
+  <div class="acciones no-imprimir">
+    <button class="btn sec" id="btnGuardar">Guardar borrador</button>
+    <button class="btn" id="btnFinalizar">Guardar y finalizar</button>
+    <button class="btn sec" id="btnLimpiarForm">Nuevo formulario</button>
+    <button class="btn sec" id="btnImprimir">Imprimir / PDF</button>
+  </div>
+  <div id="avisoForm" class="aviso"></div>
+</section>
+
+<section id="registros">
+  <div class="acciones"><button class="btn sec" id="btnRecargar">Actualizar lista</button></div>
+  <table><thead><tr><th>Colaborador</th><th>Periodo</th><th>Estado</th><th class="c">Auto</th><th class="c">Supervisor</th><th></th></tr></thead>
+  <tbody id="listaRegistros"></tbody></table>
+</section>
+
+<section id="buscar">
+  <div class="grid">
+    <div><label>Colaborador</label><input id="bColaborador"></div>
+    <div><label>Periodo</label><input id="bPeriodo"></div>
+    <div><label>Motivo</label><input id="bMotivo" value="Anual"></div>
+  </div>
+  <div class="acciones"><button class="btn" id="btnBuscar">Cargar evaluación</button></div>
+  <div id="avisoBuscar" class="aviso"></div>
+</section>
+
+<section id="vistaImpresion" class="no-imprimir"></section>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let CRITERIOS = [], OBJETIVOS = [];
+let CLAVE = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+function aviso(el, tipo, msg) {
+  el.className = 'aviso ' + tipo; el.textContent = msg;
+  setTimeout(() => { el.className = 'aviso'; }, 6000);
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const data = await r.json();
+  if (!r.ok || data.ok === false) throw new Error(data.error || 'Error del servidor');
+  return data;
+}
+
+// ----- Pestañas -----
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('activo', x === b));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('activa', s.id === b.dataset.tab));
+  if (b.dataset.tab === 'registros') cargarRegistros();
+}));
+
+// ----- Construcción del formulario -----
+async function init() {
+  const d = await api('/api/criterios');
+  OBJETIVOS = d.OBJETIVOS_KPI; CRITERIOS = d.CRITERIOS;
+  $('kpis').innerHTML = OBJETIVOS.map(o => `
+    <div><label>${esc(o.titulo)} <span class="ref">(0% a 120%)</span></label>
+    <input type="number" min="0" max="120" step="0.1" id="kpi_${o.id}"></div>`).join('');
+  let pilar = '', html = '';
+  CRITERIOS.forEach((c, i) => {
+    if (c.pilar !== pilar) { pilar = c.pilar; html += `<tr class="pilar"><td colspan="3">${esc(pilar)}</td></tr>`; }
+    html += `<tr><td><b>${esc(c.criterio)}</b>${c.filaEspecial ? `<div class="ref">Ref. planilla: ${esc(c.filaEspecial)}</div>` : ''}</td>
+      <td>${esc(c.indicador)}</td>
+      <td class="c"><select id="crit_${i}" style="width:80px"><option value="">-</option>
+        ${[1,2,3,4,5].map(n => `<option value="${n}">${n}</option>`).join('')}</select></td></tr>`;
+  });
+  $('criterios').querySelector('tbody').innerHTML = html;
+  $('fecha').value = new Date().toISOString().slice(0, 10);
+  iniciarFirmas();
+}
+
+// ----- Firmas -----
+function iniciarFirmas() {
+  document.querySelectorAll('canvas.firma').forEach(cv => {
+    const ctx = cv.getContext('2d');
+    const ajustar = () => {
+      const ratio = window.devicePixelRatio || 1;
+      const data = cv.dataset.vacio === '0' ? cv.toDataURL() : null;
+      cv.width = cv.clientWidth * ratio; cv.height = cv.clientHeight * ratio;
+      ctx.scale(ratio, ratio); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
+      if (data) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, cv.clientWidth, cv.clientHeight); img.src = data; }
+    };
+    ajustar();
+    cv.dataset.vacio = '1';
+    let dibujando = false, last = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return { x: p.clientX - r.left, y: p.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => { dibujando = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (!dibujando) return; const p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p; cv.dataset.vacio = '0';
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => dibujando = false));
+  });
+  document.querySelectorAll('[data-limpiar]').forEach(b => b.addEventListener('click', () => limpiarFirma(b.dataset.limpiar)));
+}
+function firmaCanvas(nombre) { return document.querySelector(`canvas[data-firma="${nombre}"]`); }
+function limpiarFirma(nombre) {
+  const cv = firmaCanvas(nombre);
+  cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  cv.dataset.vacio = '1';
+}
+function firmaDataUrl(nombre) {
+  const cv = firmaCanvas(nombre);
+  return cv.dataset.vacio === '0' ? cv.toDataURL('image/png') : '';
+}
+
+// ----- Leer / escribir formulario -----
+function leerFormulario() {
+  const scores = {}, kpiScores = {};
+  CRITERIOS.forEach((c, i) => { const v = $('crit_' + i).value; if (v) scores[c.criterio] = Number(v); });
+  OBJETIVOS.forEach(o => { const v = $('kpi_' + o.id).value; if (v !== '') kpiScores[o.id] = Number(v); });
+  return {
+    colaborador: $('colaborador').value, cargo: $('cargo').value, evaluador: $('evaluador').value,
+    fecha: $('fecha').value, periodo: $('periodo').value, motivo: $('motivo').value, rol: $('rol').value,
+    comentario: $('comentario').value, scores, kpiScores
+  };
+}
+function cargarEnFormulario(det) {
+  $('colaborador').value = det.colaborador || '';
+  $('cargo').value = det.cargo || '';
+  $('evaluador').value = det.evaluador || '';
+  $('fecha').value = det.fecha || '';
+  $('periodo').value = det.periodo || '';
+  $('motivo').value = det.motivo || 'Anual';
+  const entrada = det.jefe || det.auto;
+  const rol = det.jefe ? 'JEFE' : 'AUTO';
+  $('rol').value = rol;
+  OBJETIVOS.forEach(o => { $('kpi_' + o.id).value = ((rol === 'JEFE' ? det.jefe : det.auto) || {}).kpiScores?.[o.id] ?? ''; });
+  CRITERIOS.forEach((c, i) => { $('crit_' + i).value = ((rol === 'JEFE' ? det.jefe : det.auto) || {}).scores?.[c.criterio] ?? ''; });
+  $('comentario').value = (entrada && entrada.comentario) || '';
+  CLAVE = det.clave;
+  ['firmaEvaluador', 'firmaColaborador'].forEach(n => {
+    const src = n === 'firmaEvaluador' ? det.firmaEvaluador : det.firmaColaborador;
+    const cv = firmaCanvas(n);
+    limpiarFirma(n);
+    if (src) { const img = new Image(); img.onload = () => { cv.getContext('2d').drawImage(img, 0, 0, cv.clientWidth, cv.clientHeight); cv.dataset.vacio = '0'; }; img.src = src; }
+  });
+}
+
+async function guardar(finalizada) {
+  const el = $('avisoForm');
+  try {
+    const payload = { ...leerFormulario(), finalizada,
+      firmaEvaluador: firmaDataUrl('firmaEvaluador'), firmaColaborador: firmaDataUrl('firmaColaborador') };
+    const r = await api('/api/guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    CLAVE = r.clave;
+    aviso(el, 'ok', r.mensaje + (r.resultadoFinal100 !== null ? ` (Resultado automático: ${r.resultadoFinal100}%)` : ''));
+  } catch (e) { aviso(el, 'error', e.message); }
+}
+
+$('btnGuardar').addEventListener('click', () => guardar(false));
+$('btnFinalizar').addEventListener('click', () => {
+  if (confirm('¿Finalizar la evaluación? Quedará marcada como finalizada.')) guardar(true);
+});
+$('btnLimpiarForm').addEventListener('click', () => {
+  if (!confirm('¿Empezar un formulario nuevo? Lo no guardado se perderá.')) return;
+  document.querySelectorAll('#formulario input, #formulario textarea').forEach(i => { if (i.type !== 'date') i.value = ''; });
+  document.querySelectorAll('#formulario select').forEach(s => s.selectedIndex = 0);
+  $('fecha').value = new Date().toISOString().slice(0, 10);
+  ['firmaEvaluador', 'firmaColaborador'].forEach(limpiarFirma);
+  CLAVE = null;
+});
+
+// ----- Registros -----
+async function cargarRegistros() {
+  const { registros } = await api('/api/registros');
+  $('listaRegistros').innerHTML = registros.length ? registros.map(r => `
+    <tr><td>${esc(r.colaborador)}</td><td>${esc(r.periodo)}</td><td>${esc(r.estado)}</td>
+      <td class="c">${r.resAuto100 !== null ? r.resAuto100 + '%' : '-'}</td>
+      <td class="c">${r.resJefe100 !== null ? r.resJefe100 + '%' : '-'}</td>
+      <td><button class="btn sec" data-abrir="${esc(r.clave)}">Abrir</button>
+          <button class="btn sec" data-imp="${esc(r.clave)}">Imprimir</button>
+          <button class="btn peligro" data-borrar="${esc(r.clave)}">Borrar</button></td></tr>`).join('')
+    : '<tr><td colspan="6">Sin registros todavía.</td></tr>';
+}
+$('btnRecargar').addEventListener('click', cargarRegistros);
+$('listaRegistros').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.abrir) { const det = await api('/api/detalle/' + encodeURIComponent(b.dataset.abrir)); cargarEnFormulario(det); activarTab('formulario'); }
+    if (b.dataset.imp) { const det = await api('/api/detalle/' + encodeURIComponent(b.dataset.imp)); imprimirDetalle(det); }
+    if (b.dataset.borrar && confirm('¿Borrar esta evaluación? No se puede deshacer.')) {
+      await api('/api/evaluacion/' + encodeURIComponent(b.dataset.borrar), { method: 'DELETE' });
+      cargarRegistros();
+    }
+  } catch (err) { alert(err.message); }
+});
+function activarTab(id) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('activo', x.dataset.tab === id));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('activa', s.id === id));
+}
+
+// ----- Buscar -----
+$('btnBuscar').addEventListener('click', async () => {
+  const clave = [$('bColaborador').value, $('bPeriodo').value, $('bMotivo').value || 'Anual']
+    .map(v => String(v).trim().replace(/\s+/g, ' ').toLowerCase()).join('||');
+  try {
+    const det = await api('/api/detalle/' + encodeURIComponent(clave));
+    if (!det.existe) return aviso($('avisoBuscar'), 'error', 'No se encontró la evaluación.');
+    cargarEnFormulario(det); activarTab('formulario');
+  } catch (e) { aviso($('avisoBuscar'), 'error', e.message); }
+});
+
+// ----- Vista imprimible -----
+function imprimirDetalle(det) {
+  const v = x => (x === null || x === undefined || x === '' ? '-' : esc(x));
+  const pct = x => (x === null || x === undefined ? '-' : esc(x) + '%');
+  const a = det.auto || {}, j = det.jefe || {};
+  let filas = '', pilar = '';
+  CRITERIOS.forEach(c => {
+    if (c.pilar !== pilar) { pilar = c.pilar; filas += `<tr class="pilar"><td colspan="2">${esc(pilar)}</td><td class="c"></td><td class="c"></td></tr>`; }
+    filas += `<tr><td><b>${esc(c.criterio)}</b></td><td>${esc(c.indicador)}</td>
+      <td class="c">${v((a.scores || {})[c.criterio])}</td><td class="c">${v((j.scores || {})[c.criterio])}</td></tr>`;
+  });
+  const kpis = OBJETIVOS.map(o => `<tr><td>${esc(o.titulo)}</td>
+      <td class="c">${pct((a.kpiScores || {})[o.id])}</td><td class="c">${pct((j.kpiScores || {})[o.id])}</td></tr>`).join('');
+  $('vistaImpresion').innerHTML = `
+    <div style="text-align:right" class="no-imprimir"><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+      <button class="btn sec" onclick="activarTab('registros')">Volver</button></div>
+    <h2 style="text-align:center;color:#1e3a5f">FORMULARIO DE EVALUACIÓN DE DESEMPEÑO</h2>
+    <p><b>Colaborador:</b> ${esc(det.colaborador)} · <b>Cargo:</b> ${v(det.jefe?.cargo || det.auto?.cargo)}<br>
+       <b>Evaluador directo:</b> ${v(det.jefe?.evaluador || det.auto?.evaluador)} · <b>Periodo:</b> ${esc(det.periodo)} · <b>Motivo:</b> ${esc(det.motivo)}<br>
+       <b>Estado:</b> ${det.finalizada ? 'FINALIZADA' : 'EN PROCESO'}</p>
+    <table><thead><tr><th>Objetivo KPI</th><th>Autoevaluación</th><th>Supervisor</th></tr></thead><tbody>${kpis}</tbody></table>
+    <table style="margin-top:12px"><thead><tr><th>Criterio</th><th>Indicador</th><th>Autoevaluación</th><th>Supervisor</th></tr></thead><tbody>${filas}
+      <tr><td colspan="2"><b>Promedio competencias (1–5)</b></td><td class="c">${v(a.promedio?.toFixed?.(2))}</td><td class="c">${v(j.promedio?.toFixed?.(2))}</td></tr>
+      <tr><td colspan="2"><b>Resultado final (0–100%)</b></td><td class="c">${pct(a.resultadoFinal100)}</td><td class="c">${pct(j.resultadoFinal100)}</td></tr>
+    </tbody></table>
+    <p><b>Comentarios del colaborador:</b> ${esc(a.comentario || '')}</p>
+    <p><b>Comentarios del supervisor:</b> ${esc(j.comentario || '')}</p>
+    <div style="display:flex;gap:40px;margin-top:40px">
+      <div style="flex:1;text-align:center">${det.firmaEvaluador ? `<img src="${det.firmaEvaluador}" style="max-height:70px">` : '<br>'}
+        <div style="border-top:1px solid #111;padding-top:4px"><b>Firma del evaluador directo</b><br>${esc(j.evaluador || a.evaluador || '')}</div></div>
+      <div style="flex:1;text-align:center">${det.firmaColaborador ? `<img src="${det.firmaColaborador}" style="max-height:70px">` : '<br>'}
+        <div style="border-top:1px solid #111;padding-top:4px"><b>Firma del colaborador</b><br>${esc(det.colaborador)}</div></div>
+    </div>`;
+  document.querySelectorAll('main > section').forEach(s => s.classList.remove('activa'));
+  $('vistaImpresion').classList.add('activa', 'imprimir');
+  $('vistaImpresion').style.display = 'block';
+}
+$('btnImprimir').addEventListener('click', async () => {
+  if (!CLAVE) return aviso($('avisoForm'), 'error', 'Guarda primero la evaluación para imprimirla.');
+  imprimirDetalle(await api('/api/detalle/' + encodeURIComponent(CLAVE)));
+});
+
+init().catch(e => alert('No se pudo cargar el formulario: ' + e.message));
+</script>
+</body>
+</html>

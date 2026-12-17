@@ -1,0 +1,16 @@
+{
+  "name": "evaluacion-desempeno",
+  "version": "1.0.0",
+  "description": "Evaluación de desempeño: autoevaluación y supervisor, con KPIs, competencias y firmas. Guarda en SQLite.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3"
+  }
+}
