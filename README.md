@@ -33,5 +33,5 @@ Copia el archivo `data/evaluaciones.db` cuando la aplicación esté detenida.
 ## Cálculo
 
 - KPIs: promedio de los 4 objetivos (cada uno de 0% a 120%), limitado a 0%–100%.
-- Competencias: promedio de los 13 criterios (1 a 5), convertido a 0%–100% con (promedio − 1) / 4 × 100.
+- Competencias: promedio de los 14 criterios (1 a 5), convertido a 0%–100% con (promedio − 1) / 4 × 100.
 - Resultado final = 50% KPIs + 50% competencias.
