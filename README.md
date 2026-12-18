@@ -21,6 +21,15 @@ Luego abre http://localhost:3000.
 - **Buscar**: carga una evaluación por colaborador, periodo y motivo.
 - **Imprimir / PDF**: usa la función de impresión del navegador; elige "Guardar como PDF".
 
+## Demo en GitHub Pages
+
+Hay una versión de demostración que corre solo en el navegador: https://pablozenlag.github.io/evaluacion-desempeno/
+
+- Guarda las evaluaciones en el `localStorage` del navegador, no en un servidor. Lo que guarda una persona no lo ve nadie más, y se pierde al borrar los datos del navegador. Sirve para mostrar la app, no para usarla con evaluaciones reales.
+- Se publica sola con cada push a `main` (`.github/workflows/pages.yml`).
+- Para armarla a mano: `node scripts/build-demo.js` genera la carpeta `_site/`.
+- El cálculo y los criterios están en `public/logica.js`, que usan tanto `server.js` como la demo (`demo/demo-api.js`), así que siempre dan el mismo resultado.
+
 ## Variables de entorno (opcional)
 
 - `PORT`: puerto (por defecto 3000).
